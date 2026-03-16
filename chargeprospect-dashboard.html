@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChargeProspect — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root {
+  --bg: #0F1117;
+  --bg2: #161822;
+  --bg3: #1C1F2E;
+  --bg4: #252838;
+  --border: rgba(255,255,255,0.06);
+  --white: #F0F0F5;
+  --muted: #8B8FA3;
+  --dim: #5C6078;
+  --green: #22C55E;
+  --green-bg: rgba(34,197,94,0.1);
+  --amber: #F59E0B;
+  --amber-bg: rgba(245,158,11,0.1);
+  --red: #EF4444;
+  --red-bg: rgba(239,68,68,0.1);
+  --blue: #3B82F6;
+  --blue-bg: rgba(59,130,246,0.1);
+  --electric: #06D6A0;
+  --electric-dim: rgba(6,214,160,0.15);
+  --purple: #8B5CF6;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Plus Jakarta Sans',sans-serif; background:var(--bg); color:var(--white); overflow:hidden; height:100vh; }
+
+/* ===== LAYOUT ===== */
+.app { display:grid; grid-template-columns:260px 1fr 380px; grid-template-rows:56px 1fr; height:100vh; }
+
+/* ===== TOPBAR ===== */
+.topbar {
+  grid-column:1/-1;
+  background:var(--bg2);
+  border-bottom:1px solid var(--border);
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 20px;
+  z-index:100;
+}
+.topbar-left { display:flex; align-items:center; gap:16px; }
+.logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:1.05rem; letter-spacing:-0.3px; }
+.logo-icon { width:28px; height:28px; background:var(--electric); border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:0.8rem; transform:rotate(-3deg); }
+.logo span { color:var(--electric); }
+.topbar-search {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 14px;
+  color:var(--white);
+  font-family:inherit;
+  font-size:0.85rem;
+  width:320px;
+  outline:none;
+  transition:border-color 0.2s;
+}
+.topbar-search:focus { border-color:var(--electric); }
+.topbar-search::placeholder { color:var(--dim); }
+.topbar-right { display:flex; align-items:center; gap:12px; }
+.topbar-badge {
+  background:var(--electric-dim);
+  color:var(--electric);
+  padding:5px 12px;
+  border-radius:100px;
+  font-size:0.72rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+.topbar-avatar {
+  width:32px; height:32px;
+  background:var(--bg4);
+  border:1px solid var(--border);
+  border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:0.75rem; font-weight:700; color:var(--muted);
+}
+
+/* ===== SIDEBAR ===== */
+.sidebar {
+  background:var(--bg2);
+  border-right:1px solid var(--border);
+  padding:20px 16px;
+  overflow-y:auto;
+}
+.sidebar-title {
+  font-size:0.68rem;
+  text-transform:uppercase;
+  letter-spacing:1.5px;
+  color:var(--dim);
+  margin-bottom:14px;
+  font-weight:700;
+}
+.filter-group { margin-bottom:20px; }
+.filter-label { font-size:0.78rem; color:var(--muted); margin-bottom:6px; font-weight:500; }
+.filter-select, .filter-input {
+  width:100%;
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:7px;
+  padding:9px 12px;
+  color:var(--white);
+  font-family:inherit;
+  font-size:0.82rem;
+  outline:none;
+  transition:border-color 0.2s;
+  appearance:none;
+}
+.filter-select:focus, .filter-input:focus { border-color:var(--electric); }
+.filter-select option { background:var(--bg2); }
+.filter-range-wrapper { position:relative; }
+.filter-range {
+  width:100%;
+  -webkit-appearance:none;
+  height:4px;
+  background:var(--bg4);
+  border-radius:2px;
+  outline:none;
+  margin:10px 0;
+}
+.filter-range::-webkit-slider-thumb {
+  -webkit-appearance:none;
+  width:16px; height:16px;
+  background:var(--electric);
+  border-radius:50%;
+  cursor:pointer;
+}
+.filter-range-value {
+  font-size:0.82rem;
+  color:var(--electric);
+  font-weight:700;
+  text-align:right;
+}
+.filter-toggle {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:10px 0;
+}
+.toggle-track {
+  width:38px; height:20px;
+  background:var(--bg4);
+  border-radius:10px;
+  position:relative;
+  cursor:pointer;
+  transition:background 0.2s;
+}
+.toggle-track.active { background:var(--electric); }
+.toggle-thumb {
+  width:16px; height:16px;
+  background:var(--white);
+  border-radius:50%;
+  position:absolute;
+  top:2px; left:2px;
+  transition:left 0.2s;
+}
+.toggle-track.active .toggle-thumb { left:20px; }
+.sidebar-stats {
+  background:var(--bg3);
+  border-radius:10px;
+  padding:16px;
+  margin-top:16px;
+}
+.stat-row-sb {
+  display:flex;
+  justify-content:space-between;
+  padding:6px 0;
+  font-size:0.8rem;
+}
+.stat-row-sb .label { color:var(--muted); }
+.stat-row-sb .value { color:var(--white); font-weight:700; }
+.stat-row-sb .value.highlight { color:var(--electric); }
+.btn-apply {
+  width:100%;
+  background:var(--electric);
+  color:var(--bg);
+  border:none;
+  border-radius:8px;
+  padding:11px;
+  font-family:inherit;
+  font-size:0.85rem;
+  font-weight:700;
+  cursor:pointer;
+  margin-top:16px;
+  transition:all 0.2s;
+}
+.btn-apply:hover { opacity:0.9; transform:translateY(-1px); }
+
+/* ===== MAP ===== */
+.map-container { position:relative; }
+#map { width:100%; height:100%; }
+.leaflet-container { background:var(--bg) !important; }
+.map-overlay-stats {
+  position:absolute;
+  top:14px; left:14px;
+  z-index:500;
+  display:flex;
+  gap:8px;
+}
+.map-stat-chip {
+  background:rgba(22,24,34,0.92);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:8px 14px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.map-stat-chip .dot {
+  width:8px; height:8px;
+  border-radius:50%;
+}
+.map-stat-chip .num {
+  font-size:0.85rem;
+  font-weight:700;
+}
+.map-stat-chip .lbl {
+  font-size:0.72rem;
+  color:var(--muted);
+}
+.map-legend {
+  position:absolute;
+  bottom:24px; left:14px;
+  z-index:500;
+  background:rgba(22,24,34,0.92);
+  backdrop-filter:blur(12px);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px 16px;
+  display:flex;
+  gap:16px;
+}
+.legend-item { display:flex; align-items:center; gap:6px; font-size:0.72rem; color:var(--muted); }
+.legend-dot { width:10px; height:10px; border-radius:50%; }
+
+/* ===== RIGHT PANEL ===== */
+.right-panel {
+  background:var(--bg2);
+  border-left:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.panel-tabs {
+  display:flex;
+  border-bottom:1px solid var(--border);
+}
+.panel-tab {
+  flex:1;
+  padding:14px;
+  text-align:center;
+  font-size:0.8rem;
+  font-weight:600;
+  color:var(--dim);
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:all 0.2s;
+}
+.panel-tab.active { color:var(--electric); border-bottom-color:var(--electric); }
+.panel-content { flex:1; overflow-y:auto; padding:16px; }
+
+/* Prospect cards */
+.prospect-card {
+  background:var(--bg3);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:16px;
+  margin-bottom:10px;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.prospect-card:hover { border-color:rgba(6,214,160,0.3); transform:translateY(-1px); }
+.prospect-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px; }
+.prospect-name { font-size:0.88rem; font-weight:700; line-height:1.3; }
+.prospect-address { font-size:0.75rem; color:var(--muted); margin-top:2px; }
+.score-badge {
+  min-width:42px;
+  padding:4px 10px;
+  border-radius:8px;
+  font-size:0.78rem;
+  font-weight:800;
+  text-align:center;
+}
+.score-hot { background:var(--green-bg); color:var(--green); }
+.score-warm { background:var(--amber-bg); color:var(--amber); }
+.score-cold { background:var(--blue-bg); color:var(--blue); }
+.prospect-meta {
+  display:flex;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.meta-tag {
+  font-size:0.7rem;
+  padding:3px 8px;
+  border-radius:4px;
+  background:var(--bg4);
+  color:var(--muted);
+  display:flex;
+  align-items:center;
+  gap:4px;
+}
+.meta-tag.no-borne { background:var(--red-bg); color:var(--red); }
+.meta-tag.lom { background:var(--purple); background:rgba(139,92,246,0.12); color:var(--purple); }
+.prospect-bar {
+  margin-top:10px;
+  height:3px;
+  background:var(--bg4);
+  border-radius:2px;
+  overflow:hidden;
+}
+.prospect-bar-fill { height:100%; border-radius:2px; transition:width 0.5s ease; }
+
+/* Detail panel */
+.detail-panel { display:none; }
+.detail-panel.active { display:block; }
+.detail-back {
+  font-size:0.8rem;
+  color:var(--electric);
+  cursor:pointer;
+  margin-bottom:14px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.detail-title { font-size:1.1rem; font-weight:800; margin-bottom:4px; }
+.detail-addr { font-size:0.82rem; color:var(--muted); margin-bottom:20px; }
+.detail-score-big {
+  text-align:center;
+  padding:20px;
+  background:var(--bg3);
+  border-radius:12px;
+  margin-bottom:16px;
+}
+.score-number { font-size:3rem; font-weight:800; line-height:1; }
+.score-label { font-size:0.78rem; color:var(--muted); margin-top:4px; }
+.detail-criteria { margin-bottom:16px; }
+.criteria-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 0;
+  border-bottom:1px solid var(--border);
+  font-size:0.82rem;
+}
+.criteria-row:last-child { border:none; }
+.criteria-name { color:var(--muted); }
+.criteria-value { font-weight:700; }
+.detail-info-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:16px;
+}
+.info-box {
+  background:var(--bg3);
+  border-radius:8px;
+  padding:12px;
+}
+.info-box .label { font-size:0.68rem; color:var(--dim); text-transform:uppercase; letter-spacing:0.5px; }
+.info-box .value { font-size:0.95rem; font-weight:700; margin-top:2px; }
+.btn-contact {
+  width:100%;
+  background:var(--electric);
+  color:var(--bg);
+  border:none;
+  border-radius:8px;
+  padding:12px;
+  font-family:inherit;
+  font-size:0.88rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.2s;
+  margin-bottom:8px;
+}
+.btn-contact:hover { opacity:0.9; }
+.btn-secondary {
+  width:100%;
+  background:transparent;
+  color:var(--muted);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:11px;
+  font-family:inherit;
+  font-size:0.82rem;
+  font-weight:600;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.btn-secondary:hover { border-color:var(--muted); }
+
+/* ===== ANIMATIONS ===== */
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.prospect-card { animation:fadeIn 0.3s ease both; }
+.prospect-card:nth-child(2) { animation-delay:0.05s; }
+.prospect-card:nth-child(3) { animation-delay:0.1s; }
+.prospect-card:nth-child(4) { animation-delay:0.15s; }
+.prospect-card:nth-child(5) { animation-delay:0.2s; }
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:1100px) {
+  .app { grid-template-columns:1fr; }
+  .sidebar, .right-panel { display:none; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo"><div class="logo-icon">⚡</div>Charge<span>Prospect</span></div>
+      <input type="text" class="topbar-search" placeholder="Rechercher une commune, adresse ou syndic..." id="searchInput">
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-badge">Beta privée</div>
+      <div class="topbar-avatar">ZK</div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR FILTERS -->
+  <div class="sidebar">
+    <div class="sidebar-title">Filtres de prospection</div>
+
+    <div class="filter-group">
+      <div class="filter-label">Département</div>
+      <select class="filter-select" id="filterDept">
+        <option value="95">95 — Val-d'Oise</option>
+        <option value="75">75 — Paris</option>
+        <option value="92">92 — Hauts-de-Seine</option>
+        <option value="93">93 — Seine-Saint-Denis</option>
+        <option value="94">94 — Val-de-Marne</option>
+        <option value="78">78 — Yvelines</option>
+        <option value="91">91 — Essonne</option>
+        <option value="77">77 — Seine-et-Marne</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Score minimum</div>
+      <input type="range" class="filter-range" min="0" max="100" value="40" id="filterScore" oninput="document.getElementById('scoreVal').textContent=this.value+'/100'">
+      <div class="filter-range-value" id="scoreVal">40/100</div>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">Nombre de lots minimum</div>
+      <input type="number" class="filter-input" value="20" min="1" id="filterLots">
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-toggle">
+        <span class="filter-label" style="margin:0">Sans borne uniquement</span>
+        <div class="toggle-track active" onclick="this.classList.toggle('active')">
+          <div class="toggle-thumb"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-toggle">
+        <span class="filter-label" style="margin:0">Obligation loi LOM</span>
+        <div class="toggle-track" onclick="this.classList.toggle('active')">
+          <div class="toggle-thumb"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-stats">
+      <div class="sidebar-title" style="margin-bottom:10px">Résumé zone</div>
+      <div class="stat-row-sb"><span class="label">Copropriétés identifiées</span><span class="value">1 247</span></div>
+      <div class="stat-row-sb"><span class="label">Sans borne</span><span class="value highlight">892</span></div>
+      <div class="stat-row-sb"><span class="label">Score moyen</span><span class="value">62.4</span></div>
+      <div class="stat-row-sb"><span class="label">VE immatriculés (dept)</span><span class="value">14 830</span></div>
+      <div class="stat-row-sb"><span class="label">Bornes publiques</span><span class="value">347</span></div>
+    </div>
+
+    <button class="btn-apply" onclick="refreshData()">Appliquer les filtres</button>
+  </div>
+
+  <!-- MAP -->
+  <div class="map-container">
+    <div class="map-overlay-stats">
+      <div class="map-stat-chip">
+        <div class="dot" style="background:var(--red)"></div>
+        <span class="num">892</span>
+        <span class="lbl">sans borne</span>
+      </div>
+      <div class="map-stat-chip">
+        <div class="dot" style="background:var(--green)"></div>
+        <span class="num">355</span>
+        <span class="lbl">équipées</span>
+      </div>
+      <div class="map-stat-chip">
+        <div class="dot" style="background:var(--electric)"></div>
+        <span class="num">127</span>
+        <span class="lbl">score 70+</span>
+      </div>
+    </div>
+    <div id="map"></div>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div>Score 70-100 (chaud)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#F59E0B"></div>Score 40-69 (tiède)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#3B82F6"></div>Score 0-39 (froid)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#22C55E"></div>Borne existante</div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="right-panel">
+    <div class="panel-tabs">
+      <div class="panel-tab active" onclick="showTab('list')">Prospects (892)</div>
+      <div class="panel-tab" onclick="showTab('detail')">Fiche détail</div>
+    </div>
+    <div class="panel-content" id="panelContent">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== FAKE DATA =====
+const prospects = [
+  { id:1, name:"Résidence Les Jardins d'Éragny", addr:"12 rue des Lilas, 95610 Éragny", commune:"Éragny", lots:84, parking:62, score:87, borne:false, lom:true, syndic:"Nexity Property Management", year:2008, lat:49.0167, lng:2.1000 },
+  { id:2, name:"Copropriété Le Parc de Cergy", addr:"45 av. du Parc, 95800 Cergy", commune:"Cergy", lots:120, parking:95, score:82, borne:false, lom:true, syndic:"Foncia Île-de-France", year:2004, lat:49.0365, lng:2.0780 },
+  { id:3, name:"Résidence Porte d'Argenteuil", addr:"8 bd Jean Allemane, 95100 Argenteuil", commune:"Argenteuil", lots:156, parking:110, score:79, borne:false, lom:true, syndic:"Citya Immobilier", year:1998, lat:48.9474, lng:2.2467 },
+  { id:4, name:"Les Terrasses de Montmorency", addr:"22 rue de Paris, 95160 Montmorency", commune:"Montmorency", lots:48, parking:40, score:74, borne:false, lom:false, syndic:"Loiselet & Daigremont", year:2012, lat:48.9897, lng:2.3228 },
+  { id:5, name:"Domaine du Val d'Oise", addr:"3 allée des Chênes, 95490 Vauréal", commune:"Vauréal", lots:96, parking:72, score:71, borne:false, lom:true, syndic:"Sergic", year:2001, lat:49.0333, lng:2.0333 },
+  { id:6, name:"Résidence Beauséjour", addr:"17 rue Victor Hugo, 95120 Ermont", commune:"Ermont", lots:64, parking:48, score:68, borne:false, lom:true, syndic:"Immo de France", year:1995, lat:48.9900, lng:2.2600 },
+  { id:7, name:"Le Clos des Vignes", addr:"5 chemin des Vignes, 95580 Andilly", commune:"Andilly", lots:32, parking:28, score:58, borne:false, lom:false, syndic:"Cabinet Giordano", year:2015, lat:49.0050, lng:2.3050 },
+  { id:8, name:"Parc Résidentiel Saint-Leu", addr:"28 av. de la Gare, 95320 Saint-Leu-la-Forêt", commune:"Saint-Leu-la-Forêt", lots:72, parking:55, score:53, borne:false, lom:true, syndic:"Nexity Property Management", year:1992, lat:49.0167, lng:2.2500 },
+  { id:9, name:"Villa des Impressionnistes", addr:"14 rue Daubigny, 95430 Auvers-sur-Oise", commune:"Auvers-sur-Oise", lots:24, parking:20, score:45, borne:false, lom:false, syndic:"Oralia", year:2018, lat:49.0714, lng:2.1697 },
+  { id:10, name:"Résidence du Château", addr:"9 rue du Château, 95290 L'Isle-Adam", commune:"L'Isle-Adam", lots:40, parking:32, score:41, borne:false, lom:false, syndic:"Laforêt Gestion", year:2010, lat:49.1108, lng:2.2136 },
+];
+
+const bornesExistantes = [
+  { lat:49.0450, lng:2.0800, name:"Station Leclerc Cergy" },
+  { lat:48.9550, lng:2.2300, name:"Belib' Argenteuil Centre" },
+  { lat:49.0100, lng:2.2700, name:"Total Energies Ermont" },
+  { lat:49.0500, lng:2.0400, name:"Ionity A15 Cergy" },
+  { lat:48.9800, lng:2.2900, name:"Station Engie Sannois" },
+  { lat:49.0700, lng:2.1200, name:"ChargeMap Osny" },
+  { lat:49.0250, lng:2.1500, name:"Freshmile Pontoise" },
+];
+
+// ===== MAP INIT =====
+const map = L.map('map', { zoomControl:false, attributionControl:false }).setView([49.01, 2.18], 12);
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  maxZoom:19,
+  subdomains:'abcd'
+}).addTo(map);
+
+L.control.zoom({ position:'topright' }).addTo(map);
+
+function getScoreColor(score) {
+  if(score >= 70) return '#EF4444';
+  if(score >= 40) return '#F59E0B';
+  return '#3B82F6';
+}
+
+function getScoreClass(score) {
+  if(score >= 70) return 'score-hot';
+  if(score >= 40) return 'score-warm';
+  return 'score-cold';
+}
+
+// Add prospect markers
+prospects.forEach(p => {
+  const color = getScoreColor(p.score);
+  const marker = L.circleMarker([p.lat, p.lng], {
+    radius: 7 + (p.score/100)*5,
+    fillColor: color,
+    fillOpacity: 0.7,
+    color: color,
+    weight: 2,
+    opacity: 0.9
+  }).addTo(map);
+  marker.bindTooltip(`<b>${p.name}</b><br>Score: ${p.score}/100 · ${p.lots} lots`, {
+    className:'custom-tooltip'
+  });
+  marker.on('click', () => showDetail(p));
+});
+
+// Add existing borne markers
+bornesExistantes.forEach(b => {
+  L.circleMarker([b.lat, b.lng], {
+    radius:5,
+    fillColor:'#22C55E',
+    fillOpacity:0.6,
+    color:'#22C55E',
+    weight:1,
+    opacity:0.8
+  }).addTo(map).bindTooltip(`<b>Borne existante</b><br>${b.name}`);
+});
+
+// ===== RENDER PROSPECTS LIST =====
+function renderList() {
+  const html = prospects.map(p => `
+    <div class="prospect-card" onclick="showDetail(prospects.find(x=>x.id===${p.id}))">
+      <div class="prospect-header">
+        <div>
+          <div class="prospect-name">${p.name}</div>
+          <div class="prospect-address">${p.addr}</div>
+        </div>
+        <div class="score-badge ${getScoreClass(p.score)}">${p.score}</div>
+      </div>
+      <div class="prospect-meta">
+        <div class="meta-tag">${p.lots} lots</div>
+        <div class="meta-tag">${p.parking} parkings</div>
+        <div class="meta-tag no-borne">⚠ Aucune borne</div>
+        ${p.lom ? '<div class="meta-tag lom">Loi LOM</div>' : ''}
+      </div>
+      <div class="prospect-bar">
+        <div class="prospect-bar-fill" style="width:${p.score}%;background:${getScoreColor(p.score)}"></div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('panelContent').innerHTML = html;
+}
+
+// ===== SHOW DETAIL =====
+function showDetail(p) {
+  document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel-tab')[1].classList.add('active');
+  
+  const criteriaItems = [
+    { name:'Absence de borne', value: p.borne ? '0/30' : '30/30', pts: p.borne ? 0 : 30 },
+    { name:'Nombre de lots', value: `${Math.min(Math.round(p.lots/100*20),20)}/20`, pts: Math.min(Math.round(p.lots/100*20),20) },
+    { name:'Densité VE commune', value: '14/20', pts:14 },
+    { name:'Obligation loi LOM', value: p.lom ? '15/15' : '0/15', pts: p.lom ? 15 : 0 },
+    { name:'Ancienneté bâtiment', value: p.year >= 2012 ? '10/10' : p.year >= 1990 ? '5/10' : '0/10', pts: p.year >= 2012 ? 10 : p.year >= 1990 ? 5 : 0 },
+    { name:'Sous-équipement communal', value: '5/5', pts:5 },
+  ];
+
+  document.getElementById('panelContent').innerHTML = `
+    <div class="detail-back" onclick="showTab('list')">← Retour à la liste</div>
+    <div class="detail-title">${p.name}</div>
+    <div class="detail-addr">${p.addr}</div>
+    
+    <div class="detail-score-big">
+      <div class="score-number" style="color:${getScoreColor(p.score)}">${p.score}</div>
+      <div class="score-label">Score de potentiel sur 100</div>
+    </div>
+
+    <div class="sidebar-title">Décomposition du score</div>
+    <div class="detail-criteria">
+      ${criteriaItems.map(c => `
+        <div class="criteria-row">
+          <span class="criteria-name">${c.name}</span>
+          <span class="criteria-value" style="color:${c.pts > 0 ? 'var(--electric)' : 'var(--dim)'}">${c.value}</span>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="sidebar-title">Informations</div>
+    <div class="detail-info-grid">
+      <div class="info-box"><div class="label">Lots habitation</div><div class="value">${p.lots}</div></div>
+      <div class="info-box"><div class="label">Places parking</div><div class="value">${p.parking}</div></div>
+      <div class="info-box"><div class="label">Année construction</div><div class="value">${p.year}</div></div>
+      <div class="info-box"><div class="label">Bornes à proximité</div><div class="value" style="color:var(--red)">0</div></div>
+      <div class="info-box" style="grid-column:1/-1"><div class="label">Syndic</div><div class="value">${p.syndic}</div></div>
+    </div>
+
+    <button class="btn-contact">Contacter le syndic</button>
+    <button class="btn-secondary">⭐ Ajouter aux favoris</button>
+    <div style="height:8px"></div>
+    <button class="btn-secondary">📄 Exporter la fiche PDF</button>
+  `;
+  
+  map.flyTo([p.lat, p.lng], 14, { duration:0.8 });
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.panel-tab').forEach(t => t.classList.remove('active'));
+  if(tab === 'list') {
+    document.querySelectorAll('.panel-tab')[0].classList.add('active');
+    renderList();
+  } else {
+    document.querySelectorAll('.panel-tab')[1].classList.add('active');
+  }
+}
+
+function refreshData() {
+  // Simulate refresh animation
+  document.getElementById('panelContent').innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">Chargement...</div>';
+  setTimeout(renderList, 600);
+}
+
+// Init
+renderList();
+
+// Custom tooltip style
+const tooltipStyle = document.createElement('style');
+tooltipStyle.textContent = `.custom-tooltip { background:rgba(22,24,34,0.95)!important; color:#F0F0F5!important; border:1px solid rgba(255,255,255,0.1)!important; border-radius:8px!important; padding:8px 12px!important; font-family:'Plus Jakarta Sans',sans-serif!important; font-size:0.78rem!important; box-shadow:0 8px 24px rgba(0,0,0,0.4)!important; } .custom-tooltip::before { border-top-color:rgba(22,24,34,0.95)!important; }`;
+document.head.appendChild(tooltipStyle);
+</script>
+
+</body>
+</html>
